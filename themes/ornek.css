@@ -1,0 +1,12 @@
+/* Örnek kişilik: adaçayı + zeytin (Erdo tasarım sisteminin ilk paleti), ince çizgi,
+   yumuşak köşe, çerçeveli kart, halka yok, kapsülde koyu kopya. Renk dışında da ne kadar
+   ayrışabileceğini göstermek için. */
+.erdo-app[data-app="ornek"]{
+  --bg:#b3b892; --surface:#f3eee0; --sunken:#e2dac3; --fg:#261d14; --muted:#4f4332; --line:#261d14;
+  --accent:#4e5530; --accent-fg:#f3eee0; --ok:#4e5530; --warn:#8a2a1a; --today:#4e5530;
+  --edge:1.5px; --inner:1px; --r:10px;
+  --r-card:22px; --card-line:1.5px; --card-ring:none;
+  --card-h:130px; --card-name:26px;
+  --shadow:rgba(38,29,20,.16);
+  color-scheme:light;
+}

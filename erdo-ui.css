@@ -1,0 +1,219 @@
+/* =====================================================================
+   Erdo UI 0.2 — ortak his kiti
+   Kaynak: SportTrack® 4.6 + FoodTrack® 1.0.2 (her parçanın kaynağı KAYNAKLAR.md'de)
+   İki katman:
+   1) ÇEKİRDEK — her Erdo uygulamasında aynı: yazı, ritim, hareket, sayfa geçişi,
+      menü davranışı, dokun / basılı tut dili, panel, bildirim, iOS düzeltmeleri.
+   2) KİŞİLİK  — uygulama kendi tema dosyasında değiştirir (aşağıdaki .erdo-app bloğu).
+   Kural: kişilik token'ları serbest; çekirdek token'lar değiştirilmez.
+   ===================================================================== */
+
+/* ---------- 1. ÇEKİRDEK ---------- */
+:root{
+  --e-font:"Helvetica Neue",Helvetica,Arial,sans-serif;
+  --t-hero:clamp(2.6rem,13vw,3.6rem); --t-h1:2rem; --t-h2:1.5rem; --t-body:1rem; --t-label:.78rem;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px;
+  --ease:cubic-bezier(.2,.8,.2,1); --d-fast:.14s; --d-mid:.28s; --d-slow:.4s;
+  --blur:12px; --press:.95; --hold:.93; --tap:44px; --row:62px;
+}
+
+/* ---------- 2. KİŞİLİK (varsayılanlar; tema dosyası ezer) ---------- */
+.erdo-app{
+  --bg:#ddb15a; --surface:#fbf3dc; --sunken:#f0dfae; --fg:#201709; --muted:#4d3a17; --line:#2a1e0b;
+  --accent:#201709; --accent-fg:#fbf3dc; --ok:#3d5a27; --warn:#8a1f10; --today:var(--ok);
+  --edge:3px; --inner:2px; --r:4px;
+  --r-card:18px;          /* kart köşesi */
+  --card-line:0px;        /* 0 = kenarsız renk blok, >0 = çerçeveli kart */
+  --card-ring:0 0 0 2px var(--bg),0 0 0 3px var(--accent); /* kartın dışındaki ince halka; none = yok */
+  --card-h:150px;         /* büyük kart yüksekliği */
+  --card-name:30px;       /* kart adı en büyük boyu (sığmazsa küçülür) */
+  /* menü göstergesi: <div class="erdo-app" data-ind="blend"> ile ters çeviren mod (FT); yoksa koyu kopya (ST) */
+  --blend-fg:#fbf3dc;
+  --shadow:rgba(0,0,0,.2);
+  --slot:color-mix(in srgb,var(--bg) 88%,#000);
+}
+
+/* ---------- kabuk: ekranın gerçek yüksekliği (iOS ana ekran modunda alt boşluk hatası yok) ---------- */
+.erdo-app{position:fixed;top:0;left:0;right:0;height:100vh;height:100lvh;overflow:hidden;background:var(--bg);color:var(--fg);
+  font:300 var(--t-body)/1.45 var(--e-font);letter-spacing:-.015em;-webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;overscroll-behavior:none;isolation:isolate}
+.erdo-app *{box-sizing:border-box;min-width:0}
+.erdo-app [hidden]{display:none!important}
+.erdo-app :where(button,input,select,textarea){font:inherit;color:inherit;touch-action:manipulation}
+.erdo-app :where(input,select,textarea){font-size:16px} /* iOS odakta yakınlaşmasın */
+
+.e-top{position:absolute;z-index:20;top:0;left:0;right:0;display:flex;align-items:baseline;justify-content:space-between;gap:var(--s2);
+  padding:calc(env(safe-area-inset-top) + 26px) max(var(--s4),env(safe-area-inset-right)) var(--s3) max(var(--s4),env(safe-area-inset-left));
+  background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
+  border-bottom:var(--inner) solid color-mix(in srgb,var(--line) 25%,transparent)}
+@media (display-mode:standalone){.e-top{padding-top:calc(max(env(safe-area-inset-top),59px) + 24px)}} /* Dynamic Island */
+.e-title{margin:0;font-weight:700;font-size:var(--t-h1);letter-spacing:-.05em;line-height:1}
+.e-reg{font-size:.42em;vertical-align:super;margin-left:2px}
+.e-sub{font-weight:700;font-size:.85rem}
+.e-h2{margin:0;font-weight:700;font-size:var(--t-h2);letter-spacing:-.04em;line-height:1.1;
+  text-decoration:underline;text-decoration-thickness:var(--inner);text-underline-offset:.14em;text-decoration-color:var(--line)}
+.e-muted{color:var(--muted);margin:0}
+.e-label{font-weight:700;font-size:var(--t-label);text-transform:uppercase;color:var(--muted)}
+.e-rule{border:0;border-top:var(--inner) solid var(--line);margin:4px 0;width:100%}
+
+/* her sayfa kendi kaydırma alanı; gelen sayfa hep en üstten */
+.e-view{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;
+  background:var(--bg);touch-action:pan-y;display:flex;flex-direction:column;gap:var(--s4);
+  padding:calc(var(--headH,96px) + var(--s2)) max(var(--s4),env(safe-area-inset-right),calc((100% - 560px)/2)) calc(env(safe-area-inset-bottom) + 110px) max(var(--s4),env(safe-area-inset-left),calc((100% - 560px)/2))}
+.e-view>*{flex-shrink:0}
+.e-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+
+/* ---------- kartlar (FoodTrack 6 kart): dokun = eylem, basılı tut = ayrıntı ---------- */
+.e-card{appearance:none;cursor:pointer;text-align:left;position:relative;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:var(--card-h);
+  --cb:var(--surface);--cf:var(--fg);background:var(--cb);color:var(--cf);
+  border:var(--card-line) solid var(--line);border-radius:var(--r-card);padding:12px;box-shadow:var(--card-ring);
+  transition:transform var(--d-fast) var(--ease),filter var(--d-fast)}
+.e-card:active{transform:scale(var(--press));filter:brightness(.92)}
+.e-card.pressing{transform:scale(var(--hold));filter:brightness(.85);transition:transform .45s var(--ease),filter .45s}
+.e-card .n{font-weight:700;font-size:var(--card-name);letter-spacing:-.04em;line-height:1.02;text-wrap:balance;overflow-wrap:normal;hyphens:none}
+.e-card .f{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.e-card .v{font-weight:700;font-size:2.3rem;letter-spacing:-.06em;line-height:.9;font-variant-numeric:tabular-nums;white-space:nowrap}
+.e-card .v small{font-size:.32em;letter-spacing:0;margin-left:3px}
+.e-card .u{font-size:.8rem;font-weight:300;line-height:1.1;opacity:.85}
+.e-card.sm{min-height:72px;padding:9px 12px 10px}
+.e-card.sm .n{font-size:20px}
+.e-card.sm .v{font-size:1.9rem}
+
+/* ---------- hafta şeridi (SportTrack Özet) ---------- */
+.e-week{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,1fr);gap:7px}
+.e-week li{background:var(--surface);border:var(--edge) solid var(--line);border-radius:var(--r);min-height:62px;padding:1px 2px 2px;display:flex;flex-direction:column}
+.e-week .dn{font-weight:700;font-size:.75rem;text-transform:uppercase;color:var(--muted)}
+.e-week .dm{flex:1;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85rem;text-align:center}
+.e-week .done{background:var(--sunken);border-color:var(--sunken)}
+.e-week .future{opacity:.45}
+.e-week .today{background:var(--today);border-color:var(--today);box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--today)}
+.e-week .today :is(.dn,.dm){color:var(--accent-fg)}
+
+/* ---------- butonlar ---------- */
+.e-btn{appearance:none;cursor:pointer;width:100%;text-align:left;font-weight:700;font-size:1.05rem;line-height:1.1;
+  border:var(--edge) solid var(--accent);background:var(--accent);color:var(--accent-fg);border-radius:var(--r);padding:2px 20px 24px 4px;
+  transition:transform var(--d-fast) var(--ease)}
+.e-btn.ghost{background:var(--surface);color:var(--fg);border-color:var(--line)}
+.e-btn:active{transform:scale(.98)}
+.e-btn:disabled{opacity:.4}
+.e-link{appearance:none;border:0;background:none;color:var(--muted);font-weight:700;font-size:.9rem;text-decoration:underline;padding:8px;min-height:40px;cursor:pointer}
+.e-row{display:flex;gap:var(--s2)}
+.e-row>*{flex:1}
+:is(.e-btn,.e-card,.e-seg button,.e-tabs button,.e-step button,.e-tick,.e-link):focus-visible{outline:4px solid var(--fg);outline-offset:2px}
+
+/* ---------- kayan kapsül: alt menü ve seçici ortak ---------- */
+.e-seg{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--surface);border:var(--edge) solid var(--line);border-radius:999px;padding:3px;gap:3px;touch-action:pan-y}
+.e-seg button{appearance:none;position:relative;z-index:1;border:0;background:none;color:var(--muted);font-weight:700;font-size:.95rem;letter-spacing:-.02em;border-radius:999px;min-height:40px;cursor:pointer;transition:color .2s}
+.e-seg button[aria-selected=true]{color:var(--fg)}
+.e-ind{position:absolute;z-index:2;top:5px;bottom:5px;left:0;width:0;border-radius:999px;background:var(--accent);pointer-events:none;overflow:hidden;
+  transition:left .3s var(--ease),width .3s var(--ease)}
+.e-seg .e-ind{top:3px;bottom:3px}
+.e-ind.drag,.e-ind.drag .labs{transition:none}
+/* kapsülün içinde yazıların koyu kopyası: kapsül üstündeki harfler koyu, dışındakiler açık (iOS gibi) */
+.e-ind .labs{position:absolute;top:0;left:0;transform:translateX(calc(-1 * var(--l,0px)));transition:transform .3s var(--ease)}
+.e-ind .lab{position:absolute;display:flex;align-items:center;justify-content:center;white-space:nowrap;color:var(--accent-fg);font-weight:700;font-size:.95rem;letter-spacing:-.02em}
+/* ters çeviren mod: kapsül yazının altında, yazı zemine göre döner */
+[data-ind=blend] .e-ind{z-index:0}
+[data-ind=blend] .e-ind .labs{display:none}
+[data-ind=blend] :is(.e-tabs,.e-seg) button:not(.nub){color:var(--blend-fg);mix-blend-mode:difference}
+
+/* ---------- yüzen hap menü ---------- */
+.e-tabs{position:absolute;z-index:30;left:max(14px,env(safe-area-inset-left));bottom:max(calc(env(safe-area-inset-bottom) - 12px),10px);
+  display:flex;align-items:center;gap:2px;padding:5px;border-radius:999px;isolation:isolate;touch-action:none;
+  background:color-mix(in srgb,var(--surface) 82%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);
+  border:var(--edge) solid var(--line);box-shadow:0 6px 18px var(--shadow);transition:transform .35s var(--ease)}
+.e-tabs button{appearance:none;position:relative;z-index:1;border:0;background:none;border-radius:999px;height:var(--tap);padding:0 14px;font-weight:700;font-size:.95rem;letter-spacing:-.02em;color:var(--muted);cursor:pointer;transition:color .2s}
+.e-tabs button[aria-current=page]{color:var(--fg)}
+.e-tabs .nub{display:none;width:22px;padding:0;font-size:1.1rem}
+.e-tabs.away{transform:translateX(calc(-100% + 30px))}
+.e-tabs.away .nub{display:block}
+.e-tabs.away button:not(.nub){pointer-events:none}
+.erdo-app.sheet-open .e-tabs{transform:translateY(170%)}
+
+/* ---------- sayfa geçişi: çıkan bulanıklaşır, gelen netleşir ---------- */
+.e-out{animation:eOut var(--d-slow) cubic-bezier(.4,0,.2,1) forwards}
+.e-in{animation:eIn var(--d-slow) var(--ease) both}
+@keyframes eOut{to{opacity:.6;filter:blur(var(--blur));transform:translateX(var(--dx,0))}}
+@keyframes eIn{from{opacity:.6;filter:blur(var(--blur));transform:translateX(var(--dx,0))}}
+
+/* ---------- 4 satır görünen, içinde kayan liste (+ boş yuvalar) ---------- */
+.e-list{list-style:none;margin:-4px;padding:4px;display:flex;flex-direction:column;gap:9px;height:calc(4*var(--row) + 3*9px + 8px);overflow-y:auto;overscroll-behavior:contain;
+  scroll-snap-type:y mandatory;mask-image:linear-gradient(#000 calc(100% - 18px),transparent)}
+.e-list:not(:has(li:nth-child(5))){mask-image:none}
+.e-list li{height:var(--row);flex-shrink:0;scroll-snap-align:start;display:flex;align-items:center;justify-content:space-between;gap:var(--s2);
+  --cb:var(--surface);--cf:var(--fg);background:var(--cb);color:var(--cf);border:var(--card-line) solid var(--line);border-radius:14px;padding:6px 6px 8px 12px;box-shadow:var(--card-ring)}
+.e-list li>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.e-list li b{font-weight:700;font-size:1.1rem;letter-spacing:-.03em}
+.e-list li small{opacity:.8;font-size:.85rem;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.e-list .x{appearance:none;flex:none;border:0;background:none;font:300 1.7rem/1 var(--e-font);width:var(--tap);height:var(--tap);opacity:.8;cursor:pointer}
+.e-list li.armed .x{font:700 .85rem var(--e-font);color:var(--warn);opacity:1}
+.e-list li.slot{background:var(--slot);border:0;box-shadow:inset 0 3px 6px rgba(0,0,0,.22),inset 0 -1px 0 rgba(255,255,255,.18)}
+
+/* ---------- adımlayıcı: değer üstte, −/+ altta (SportTrack Gym) ---------- */
+.e-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}
+.e-step{border:var(--inner) solid var(--line);border-radius:var(--r);background:color-mix(in srgb,var(--surface) 60%,var(--sunken));display:flex;flex-direction:column;overflow:hidden}
+.e-step .sv{display:flex;flex-direction:column;align-items:center;padding:6px 2px 4px;font-weight:700;font-size:1.25rem;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.e-step .sv em{font-style:normal;font-weight:300;font-size:.7rem;color:var(--muted);margin-top:3px}
+.e-step .pm{display:grid;grid-template-columns:1fr 1fr;border-top:var(--inner) solid var(--line)}
+.e-step button{appearance:none;border:0;background:none;font-weight:700;font-size:1.3rem;min-height:var(--tap);cursor:pointer}
+.e-step button+button{border-left:var(--inner) solid var(--line)}
+.e-step button:active{background:var(--sunken)}
+.e-step .sv b.bump{animation:bump var(--d-mid) var(--ease)}
+@keyframes bump{40%{transform:scale(1.18)}}
+
+/* ---------- saat:dakika:saniye tekerleği (iOS'ta kaydırmalı açılır) ---------- */
+.e-time{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2)}
+.e-box{background:var(--surface);border:var(--edge) solid var(--line);border-radius:var(--r);padding:2px 8px 8px;display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:.75rem}
+.e-box select,.e-box input{appearance:none;-webkit-appearance:none;font-weight:700;font-size:1.6rem;letter-spacing:-.04em;background:transparent;border:0;padding:4px 0;width:100%}
+.e-time select{text-align:center;text-align-last:center}
+
+/* ---------- keskin tik + hareket satırı ---------- */
+.e-item{display:flex;align-items:center;gap:var(--s3);background:var(--surface);border:var(--edge) solid var(--line);border-radius:var(--r);padding:var(--s2) var(--s2) var(--s2) var(--s3)}
+.e-item>div{flex:1}
+.e-item b{display:block;font-weight:700;letter-spacing:-.02em}
+.e-item small{color:var(--muted)}
+.e-item.on{border-color:var(--ok)}
+.e-tick{appearance:none;flex:none;width:52px;height:52px;border:var(--edge) solid var(--line);border-radius:var(--r);background:var(--surface);color:transparent;cursor:pointer;display:grid;place-items:center;padding:0;
+  transition:background var(--d-mid),border-color var(--d-mid),transform var(--d-fast) var(--ease)}
+.e-tick svg{width:30px;height:30px}
+.e-tick.on{background:var(--ok);border-color:var(--ok);color:var(--accent-fg)}
+.e-tick:active{transform:scale(.92)}
+
+/* ---------- soldaki dikey ilerleme çubuğu: tikte kalınlaşır (SportTrack Gym) ---------- */
+.e-rail{position:absolute;z-index:15;left:7px;top:140px;bottom:calc(env(safe-area-inset-bottom) + 86px);width:6px;border-radius:999px;overflow:hidden;
+  background:color-mix(in srgb,var(--surface) 55%,transparent);outline:var(--inner) solid var(--line);outline-offset:3px;transition:width .35s var(--ease)}
+.e-rail span{display:block;width:100%;height:0;background:var(--ok);border-radius:999px;transition:height .45s var(--ease)}
+.e-rail.pulse{width:14px}
+.sheet-open .e-rail{display:none}
+
+/* ---------- alttan açılan panel ---------- */
+.e-scrim{position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:opacity var(--d-mid)}
+.sheet-open .e-scrim{opacity:1;pointer-events:auto}
+.e-sheet{position:absolute;z-index:50;left:0;right:0;bottom:0;max-height:84%;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);
+  border-top:var(--edge) solid var(--line);border-radius:18px 18px 0 0;box-shadow:0 -10px 30px var(--shadow);
+  padding:6px max(var(--s4),env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 18px) max(var(--s4),env(safe-area-inset-left));
+  display:flex;flex-direction:column;gap:var(--s3);transform:translateY(105%);transition:transform .38s var(--ease);visibility:hidden}
+.e-sheet.open{transform:none;visibility:visible}
+.e-sheet::before{content:"";align-self:center;width:44px;height:5px;border-radius:999px;background:var(--line);opacity:.5;margin-top:4px}
+.e-sheet-head{display:flex;justify-content:space-between;align-items:center;gap:var(--s2)}
+.e-sheet-head b{font-size:1.4rem;letter-spacing:-.04em}
+
+/* ---------- bildirim ("Geri al" / "Yenile") ---------- */
+.e-toast{position:absolute;z-index:60;left:var(--s4);right:var(--s4);bottom:calc(env(safe-area-inset-bottom) + 80px);max-width:528px;margin:0 auto;
+  background:var(--accent);color:var(--accent-fg);border-radius:var(--r);padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:var(--s2);font-weight:700;
+  animation:eUp var(--d-mid) var(--ease)}
+.e-toast button{appearance:none;flex:none;border:var(--inner) solid var(--accent-fg);background:none;color:var(--accent-fg);font-weight:700;padding:6px 12px;border-radius:var(--r);min-height:36px;cursor:pointer}
+@keyframes eUp{from{transform:translateY(12px);opacity:0}}
+
+/* ---------- açılış: küçük simge + altında başlıkla aynı yazı ---------- */
+.e-splash{position:absolute;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;transition:opacity var(--d-slow) ease}
+.e-splash.hide{opacity:0;pointer-events:none}
+.e-splash>div{display:flex;flex-direction:column;align-items:center;gap:16px;animation:eSplash .6s var(--ease) both}
+.e-splash img,.e-splash svg{width:22vw;max-width:96px}
+.e-splash .e-title{font-size:2.4rem}
+@keyframes eSplash{from{opacity:0;transform:translateY(8px)}}
+
+.e-version{font-size:.78rem;color:var(--muted);text-align:center;margin:0}
+
+@media (prefers-reduced-motion:reduce){.erdo-app *,.erdo-app *::before{animation:none!important;transition:none!important}}

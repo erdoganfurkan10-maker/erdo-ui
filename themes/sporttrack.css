@@ -1,0 +1,12 @@
+/* SportTrack® kişiliği (4.6): gece laciverti + volt, kalın mimari çizgi, kenarsız blok kart,
+   lacivert ince halka, kapsülde yazıların koyu kopyası (data-ind yok), hep koyu. */
+.erdo-app[data-app="sporttrack"]{
+  --bg:#070e1c; --surface:#0f1a2e; --sunken:#1d355e; --fg:#f4f7fc; --muted:#8ea3c4; --line:#2a4470;
+  --accent:#d4ff3d; --accent-fg:#0a1222; --ok:#d4ff3d; --warn:#ff6b5e; --today:#d4ff3d;
+  --edge:3px; --inner:2px; --r:4px;
+  --r-card:16px; --card-line:0px; --card-ring:0 0 0 2px var(--bg),0 0 0 3.5px var(--line);
+  --card-h:112px; --card-name:24px;
+  --shadow:rgba(0,0,0,.45);
+  color-scheme:dark;
+}
+[data-app="sporttrack"] .e-card .u,[data-app="sporttrack"] .e-list small{color:var(--muted);opacity:1}

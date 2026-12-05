@@ -1,0 +1,11 @@
+/* __AD__® kişiliği. Sadece bu bloğu değiştir; çekirdek token'lara (--e-font, --ease, --s1…) dokunma.
+   Başlangıç değerleri örnek; kendi paletini ve kart dilini seç. */
+.erdo-app[data-app="__slug__"]{
+  --bg:#b3b892; --surface:#f3eee0; --sunken:#e2dac3; --fg:#261d14; --muted:#4f4332; --line:#261d14;
+  --accent:#4e5530; --accent-fg:#f3eee0; --ok:#4e5530; --warn:#8a2a1a; --today:#4e5530;
+  --edge:3px; --inner:2px; --r:4px;
+  --r-card:18px; --card-line:0px; --card-ring:0 0 0 2px var(--bg),0 0 0 3px var(--accent);
+  --card-h:150px; --card-name:30px;
+  color-scheme:light;
+}
+#splash{background:#b3b892}
